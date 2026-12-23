@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chameleon Pyrometer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="level-pill" id="hudLevelPill">Level 1: Jungle Warm-up</span>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric" title="Remaining time (pigment shifts consume extra time)">
+          <span class="metric-label">Time</span>
+          <span class="metric-val ok" id="hudTime">90.0s</span>
+        </div>
+        <div class="metric" title="Zones currently inside safe temperature range">
+          <span class="metric-label">Zones</span>
+          <span class="metric-val" id="hudZones">0/1 Safe</span>
+        </div>
+        <div class="metric" title="Fragile cores integrity">
+          <span class="metric-label">Cores</span>
+          <span class="metric-val ok" id="hudCores">1/1 Safe</span>
+        </div>
+        <div class="metric" title="Crystal payload balance stability">
+          <span class="metric-label">Balance</span>
+          <div class="mini-bar"><div class="mini-bar-fill" id="hudBalanceFill"></div></div>
+          <span class="metric-val" id="hudBalanceText">Locked</span>
+        </div>
+        <div class="metric" title="Predator visibility in the jungle shadows">
+          <span class="metric-label">Predators</span>
+          <div class="mini-bar"><div class="mini-bar-fill" id="hudDangerFill"></div></div>
+          <span class="metric-val" id="hudDangerText">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnMute" title="Toggle Sound (M)">🔊 Sound</button>
+        <button class="icon-btn restart-btn" id="btnRestart" title="Instant Restart (R)">↻ Restart</button>
+        <button class="icon-btn" id="btnMenu" title="Level Select (Esc)">☰ Menu</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Stage -->
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="1100" height="620"></canvas>
+
+      <!-- Title & Level Select Overlay -->
+      <section class="overlay" id="titleOverlay">
+        <div class="modal-card">
+          <div class="title-header">
+            <h1 class="game-title">🦎 Chameleon Pyrometer</h1>
+            <button class="icon-btn" id="btnTitleMute">🔊 Sound On</button>
+          </div>
+          <p class="subtitle">
+            Pilot your pigment-shifting pyrometer rover inside the ancient jungle kiln. Tune each kiln zone into its green safe temperature band, keep every fragile core below its melting point, balance the crystal payload on the tilting beam, and stabilize all zones before camouflage predators emerge!
+          </p>
+
+          <div class="controls-grid">
+            <div class="ctrl-chip">
+              <strong>1. Select Zone</strong>
+              Click/Tap a kiln chamber, or press <b>1</b>, <b>2</b>, <b>3</b> / <b>Tab</b>.
+            </div>
+            <div class="ctrl-chip">
+              <strong>2. Shift Pigment</strong>
+              Click a pigment swatch below, or press <b>W / S</b> (<b>↑ / ↓</b>). Each shift costs time!
+            </div>
+            <div class="ctrl-chip">
+              <strong>3. Balance Crystal</strong>
+              Hold <b>A / D</b> (<b>← / →</b>) or the <b>Tilt</b> pads to keep the crystal centered (Lv 2–3).
+            </div>
+            <div class="ctrl-chip">
+              <strong>4. Quick Keys</strong>
+              <b>R</b> Instant Restart &bull; <b>M</b> Mute &bull; <b>Esc</b> Menu
+            </div>
+          </div>
+
+          <div class="levels-grid" id="levelCardsContainer"></div>
+
+          <div class="footer-row">
+            <span>Progress &amp; best completion times are saved locally in your browser.</span>
+            <button class="secondary-btn" id="btnResetSave" style="padding: 5px 10px; font-size: 0.74rem;">Reset Saved Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Win / Lose Result Overlay -->
+      <section class="overlay hidden" id="resultOverlay">
+        <div class="modal-card result-card">
+          <div class="result-badge win" id="resultBadge">Kiln Stabilized</div>
+          <h2 class="result-title" id="resultTitle">Level Complete!</h2>
+          <p class="result-msg" id="resultMsg"></p>
+          <div class="result-stats" id="resultStats"></div>
+          <div class="result-actions">
+            <button class="primary-btn" id="btnResultNext">Continue →</button>
+            <button class="secondary-btn" id="btnResultRetry">↻ Instant Retry (R)</button>
+            <button class="secondary-btn" id="btnResultMenu">Level Select</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Interactive Controls (Mouse, Touch & Visual Key Mirrors) -->
+    <footer class="control-dock">
+      <div class="dock-group" id="zoneButtonsWrap">
+        <span class="dock-title">Zone</span>
+        <button class="zone-btn" data-zone="0"><span class="zone-dot"></span>1</button>
+        <button class="zone-btn" data-zone="1"><span class="zone-dot"></span>2</button>
+        <button class="zone-btn" data-zone="2"><span class="zone-dot"></span>3</button>
+      </div>
+
+      <div class="pigment-deck" id="pigmentDeck">
+        <button class="shift-step-btn" id="btnCooler" title="Cooler Pigment (S / ↓)">▼ Cooler</button>
+        <div id="pigmentSwatches" style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;"></div>
+        <button class="shift-step-btn" id="btnWarmer" title="Warmer Pigment (W / ↑)">▲ Warmer</button>
+      </div>
+
+      <div class="beam-pad">
+        <span class="dock-title">Beam</span>
+        <button class="tilt-btn" id="btnTiltLeft" title="Tilt Beam Left (A / ←)">◀ Tilt L</button>
+        <button class="tilt-btn" id="btnTiltRight" title="Tilt Beam Right (D / →)">Tilt R ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
